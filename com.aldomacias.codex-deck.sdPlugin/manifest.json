@@ -1,0 +1,82 @@
+{
+  "$schema": "https://schemas.elgato.com/streamdeck/plugins/manifest.json",
+  "Name": "Codex Deck",
+  "Version": "1.0.0.0",
+  "Author": "Aldo Macias",
+  "URL": "https://github.com/aldomacias/streamdeck-codex-plugin",
+  "Description": "Sigue tus conversaciones locales de Codex, abre el hilo que requiere atención y consulta tu consumo.",
+  "Category": "Codex Deck",
+  "CategoryIcon": "imgs/plugin/category-icon",
+  "Icon": "imgs/plugin/marketplace",
+  "CodePath": "bin/plugin.js",
+  "SDKVersion": 3,
+  "Software": {
+    "MinimumVersion": "7.1"
+  },
+  "OS": [
+    {
+      "Platform": "mac",
+      "MinimumVersion": "12"
+    }
+  ],
+  "Nodejs": {
+    "Version": "24"
+  },
+  "UUID": "com.aldomacias.codex-deck",
+  "Actions": [
+    {
+      "Name": "Sesión de Codex",
+      "Tooltip": "Muestra el proyecto, estado, modelo y contexto. Pulsa para abrir el hilo. Mantén 1,2 s para liberar la tecla.",
+      "UUID": "com.aldomacias.codex-deck.session",
+      "Icon": "imgs/session/icon",
+      "PropertyInspectorPath": "ui/inspector.html",
+      "Controllers": [
+        "Keypad"
+      ],
+      "UserTitleEnabled": false,
+      "SupportedInMultiActions": false,
+      "States": [
+        {
+          "Image": "imgs/session/key",
+          "TitleAlignment": "middle"
+        }
+      ]
+    },
+    {
+      "Name": "Avisos de Codex",
+      "Tooltip": "Abre la primera sesión pendiente. Prioriza preguntas y permisos, luego errores y tareas terminadas.",
+      "UUID": "com.aldomacias.codex-deck.inbox",
+      "Icon": "imgs/inbox/icon",
+      "PropertyInspectorPath": "ui/inspector.html",
+      "Controllers": [
+        "Keypad"
+      ],
+      "UserTitleEnabled": false,
+      "SupportedInMultiActions": false,
+      "States": [
+        {
+          "Image": "imgs/inbox/key",
+          "TitleAlignment": "middle"
+        }
+      ]
+    },
+    {
+      "Name": "Consumo de Codex",
+      "Tooltip": "Muestra el uso de tu cuenta y el próximo reinicio. Pulsa para actualizar.",
+      "UUID": "com.aldomacias.codex-deck.usage",
+      "Icon": "imgs/usage/icon",
+      "PropertyInspectorPath": "ui/inspector.html",
+      "Controllers": [
+        "Keypad"
+      ],
+      "UserTitleEnabled": false,
+      "SupportedInMultiActions": false,
+      "States": [
+        {
+          "Image": "imgs/usage/key",
+          "TitleAlignment": "middle"
+        }
+      ]
+    }
+  ]
+}

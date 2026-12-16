@@ -1,0 +1,40 @@
+{
+  "name": "codex-deck",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Monitor de Codex para Stream Deck en macOS",
+  "author": "Aldo Macias",
+  "license": "MIT",
+  "repository": "github:aldomacias/streamdeck-codex-plugin",
+  "engines": {
+    "node": ">=24.0.0"
+  },
+  "type": "module",
+  "scripts": {
+    "build": "npm run assets && rolldown -c rolldown.config.ts",
+    "assets": "tsx scripts/assets.ts",
+    "test": "npm run build && tsx --test test/*.test.ts",
+    "typecheck": "tsc --noEmit",
+    "validate": "streamdeck validate com.aldomacias.codex-deck.sdPlugin",
+    "pack": "streamdeck pack com.aldomacias.codex-deck.sdPlugin --output dist --force",
+    "link": "streamdeck link com.aldomacias.codex-deck.sdPlugin",
+    "restart": "streamdeck restart com.aldomacias.codex-deck",
+    "probe": "tsx scripts/probe.ts",
+    "check": "npm run typecheck && npm test && npm run validate && npm run pack"
+  },
+  "devDependencies": {
+    "@elgato/cli": "^1.7.1",
+    "@resvg/resvg-js": "^2.6.2",
+    "@tsconfig/node24": "^24.0.6",
+    "@types/node": "^24.19.5",
+    "@types/ws": "^8.18.2",
+    "rolldown": "^1.0.0",
+    "tsx": "^4.23.0",
+    "typescript": "^5.9.3",
+    "ws": "^8.23.2"
+  },
+  "dependencies": {
+    "@elgato/streamdeck": "^3.0.8",
+    "@elgato/utils": "^0.7.1"
+  }
+}
