@@ -100,7 +100,7 @@ export function readAccount(binary = codexBinary(), timeout = 15000): Promise<Us
       id: 0,
       method: "initialize",
       params: {
-        clientInfo: { name: "codex_deck", title: "Codex Deck", version: "1.0.0" },
+        clientInfo: { name: "codex_deck", title: "Codex Deck", version: "1.1.0" },
       },
     });
   });

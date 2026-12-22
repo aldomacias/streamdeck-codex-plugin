@@ -12,7 +12,7 @@ window.connectElgatoStreamDeckSocket = (port, uuid, registerEvent, _info, action
     if (ws.readyState === WebSocket.OPEN)
       ws.send(JSON.stringify({ event, action: data.action, context: uuid, payload }));
   };
-  for (const name of ["usage", "inbox", "session"]) byId(name).hidden = name !== kind;
+  for (const name of ["usage", "session"]) byId(name).hidden = name !== kind;
   byId("animation").hidden = kind === "usage";
   byId("permissions").hidden = kind !== "session";
   function sync() {

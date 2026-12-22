@@ -9,7 +9,7 @@ import test from "node:test";
 import { WebSocketServer, type WebSocket } from "ws";
 
 test(
-  "Built plugin registers with Stream Deck, tracks a session, renders inbox, handles a hold and follows a new turn",
+  "Built plugin registers with Stream Deck, pulses a session key, handles a hold and follows a new turn",
   { timeout: 18000 },
   async (t) => {
     const base = await mkdtemp(join(tmpdir(), "deck-host-"));
@@ -38,14 +38,20 @@ test(
     await once(host, "listening");
     const address = host.address();
     assert.ok(address && typeof address !== "string");
+    const manifest = JSON.parse(await readFile(join(cwd, "manifest.json"), "utf8"));
+    assert.deepEqual(
+      manifest.Actions.map((a: { UUID: string }) => a.UUID),
+      [uuid + ".session", uuid + ".usage"],
+    );
     const info = {
       application: { version: "8.0.0", language: "es", platform: "mac", platformVersion: "15.0.0" },
-      plugin: { uuid, version: "1.0.0.0" },
+      plugin: { uuid, version: manifest.Version },
       devices: [{ id: "deck", name: "Test", type: 0, size: { columns: 5, rows: 3 } }],
     };
     let client: WebSocket | undefined,
       registered = false,
       ok = false;
+    const questions: string[] = [];
     const faces = new Map<string, string>();
     host.on("connection", (socket) => {
       client = socket;
@@ -53,8 +59,11 @@ test(
         const msg = JSON.parse(raw.toString());
         if (msg.event === "registerPlugin") registered = msg.uuid === "test-id";
         if (msg.event === "showOk") ok = true;
-        if (msg.event === "setImage")
-          faces.set(msg.context, Buffer.from(msg.payload.image.split(",")[1], "base64").toString("utf8"));
+        if (msg.event === "setImage") {
+          const svg = Buffer.from(msg.payload.image.split(",")[1], "base64").toString("utf8");
+          faces.set(msg.context, svg);
+          if (svg.includes("Pregunta")) questions.push(svg);
+        }
       });
     });
     const child = spawn(
@@ -105,20 +114,25 @@ test(
       );
     const has = (kind: string, text: string) => faces.get(kind)?.includes(text) ?? false;
     send("session", "willAppear");
-    send("inbox", "willAppear");
-    await until(() => has("session", "Activo") && has("inbox", "Al día"), "active");
+    await until(() => has("session", "Activo") && has("session", "#083c77"), "active");
+    const started = Date.now();
     await appendFile(file, event("task_complete", { last_agent_message: "¿Continuar?" }));
-    await until(() => has("session", "Pregunta") && has("inbox", "Sample"), "attention");
+    await until(() => questions.length >= 3, "animated question");
+    assert.ok(questions.every((svg) => svg.includes("#59330a")));
+    await until(
+      () => has("session", 'stroke-width="5" opacity="0.65"') && Date.now() - started >= 4500,
+      "settled",
+    );
+    const count = questions.length;
+    assert.ok(count > 20);
+    await delay(650);
+    assert.equal(questions.length, count);
     send("session", "keyDown");
     await delay(1300);
     send("session", "keyUp");
-    await until(() => ok && has("inbox", "Al día") && has("session", "S1"), "hold");
-    await appendFile(
-      file,
-      event("task_started") + event("task_complete", { last_agent_message: "Listo." }),
-    );
-    await until(() => has("session", "Listo") && has("inbox", "Sample"), "done");
+    await until(() => ok && has("session", "#0b0e12") && has("session", "S1"), "hold");
+    await appendFile(file, event("task_started") + event("task_complete", { last_agent_message: "Listo." }));
+    await until(() => has("session", "Listo") && has("session", "#10382e"), "done");
     send("session", "willDisappear");
-    send("inbox", "willDisappear");
   },
 );

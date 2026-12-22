@@ -4,7 +4,7 @@ Mira qué conversaciones de Codex están trabajando, cuáles terminaron y cuále
 
 [Descargar el instalador](https://github.com/aldomacias/streamdeck-codex-plugin/releases/latest/download/com.aldomacias.codex-deck.streamDeckPlugin) · [Versiones](https://github.com/aldomacias/streamdeck-codex-plugin/releases) · [Licencia MIT](LICENSE)
 
-![Ejemplos de teclas de sesión, avisos y consumo con datos ficticios](docs/preview.png)
+![Ejemplos de teclas de sesión y consumo con datos ficticios](docs/preview.png)
 
 > **English summary** — A macOS Stream Deck plugin for local Codex desktop chats. Track progress, questions, permissions, completion and context use. Press to open the matching conversation. Usage keys show the quota windows available to your account.
 
@@ -14,10 +14,10 @@ Necesitas macOS, Stream Deck **7.1 o posterior** y una versión reciente de la a
 
 1. Descarga el archivo `.streamDeckPlugin`, ábrelo con doble clic y elige **Instalar**.
 2. En la categoría **Codex Deck**, arrastra **Sesión de Codex** a una tecla por conversación que quieras ver a la vez.
-3. Añade **Avisos de Codex** y **Consumo de Codex**. Deja el periodo en **Automático** para ver lo que tu cuenta ofrece.
+3. Añade **Consumo de Codex**. Deja el periodo en **Automático** para ver lo que tu cuenta ofrece.
 4. Envía una tarea desde la app de escritorio. Cuando termine, pulsa su tecla para volver al hilo.
 
-Para empezar con un MK.2 basta una fila de cinco teclas. Prueba con tres sesiones, una de avisos y una de consumo. Puedes combinar teclas automáticas y otras dedicadas a proyectos concretos.
+Para empezar con un MK.2 basta una fila de cinco teclas. Prueba con cuatro sesiones y una tecla de consumo. Puedes combinar teclas automáticas y otras dedicadas a proyectos concretos.
 
 ## Sesión de Codex
 
@@ -40,11 +40,11 @@ Para empezar con un MK.2 basta una fila de cinco teclas. Prueba con tres sesione
 
 **Contexto.** La barra inferior estima el porcentaje ocupado con los tokens de la última petición y la capacidad de contexto informada. Puede diferir de la cifra de la app por compactación o reservas internas. El guion indica que falta información.
 
-## Avisos de Codex
+### Color y movimiento
 
-La campana muestra cuántas sesiones tienen avisos y el proyecto que abrirá la próxima pulsación. Incluye sesiones sin tecla visible. Atiende primero las preguntas y permisos más antiguos, después los errores y por último las tareas terminadas. Si abres una solicitud que sigue pendiente, durante 15 segundos puedes pasar a otro aviso.
+Las teclas vacías, en pausa o en espera se atenúan. El fondo azul y el indicador giratorio identifican el trabajo en curso. Al recibir una pregunta, un permiso o un error, el borde de la sesión pulsa tres veces en 4,5 segundos. Después queda fijo mientras siga pendiente. Las tareas terminadas se muestran en verde fijo. Para evitar el movimiento, marca **Desactivar animaciones** en la tecla.
 
-Los avisos son visuales en el Stream Deck. El plugin funciona como monitor y acceso directo. No envía prompts, concede permisos ni detiene tareas.
+Desde la versión 1.1, cada sesión muestra sus propios avisos. Si actualizas desde la versión 1.0 y tenías la campana, puedes liberar esa tecla o asignarle otra sesión. Solo verás avisos de las sesiones con tecla visible.
 
 ### Avisos de permisos opcionales
 

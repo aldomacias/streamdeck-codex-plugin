@@ -187,12 +187,6 @@ export function context(s: Session) {
 
 export const project = (s: Session) => basename(s.cwd).trim() || "Codex";
 const priority = { attention: 0, error: 1, done: 2, stopped: 3, working: 4, idle: 5 };
-export function alerts(all: Session[]) {
-  return all
-    .filter((s) => !s.hidden && priority[s.state] <= 2)
-    .sort((a, b) => priority[a.state] - priority[b.state] || a.since - b.since);
-}
-
 export function threadURL(id: string) {
   if (!validId(id)) throw new Error("Invalid thread");
   return "codex://threads/" + id;
@@ -239,7 +233,8 @@ export class Placements {
         continue;
       }
       const group = sessions.filter((s) => !taken.has(s.id) && matches(s, filter));
-      claim(key, alerts(group).find((s) => s.state === "attention") ?? group[0]);
+      const pending = group.filter((s) => s.state === "attention").sort((a, b) => a.since - b.since);
+      claim(key, pending[0] ?? group[0]);
     }
     for (const key of automatic) {
       claim(

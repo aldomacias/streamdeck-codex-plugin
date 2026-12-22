@@ -10,12 +10,12 @@ import streamDeck, {
   type SendToPluginEvent,
 } from "@elgato/streamdeck";
 import { home, Monitor } from "./monitor.js";
-import { Placements, openSession, alerts, type Session, type Settings } from "./session.js";
-import { sessionFace, usageFace, inboxFace } from "./render.js";
+import { Placements, openSession, type Session, type Settings } from "./session.js";
+import { sessionFace, usageFace, isPulsing } from "./render.js";
 import { configure } from "./permissions.js";
 import { object } from "./usage.js";
 
-type Kind = "session" | "usage" | "inbox";
+type Kind = "session" | "usage";
 type Key = {
   action: KeyAction<Settings>;
   kind: Kind;
@@ -27,37 +27,49 @@ type Key = {
 const keys = new Map<string, Key>();
 const placements = new Placements();
 const monitor = new Monitor();
-let lastVisit: { id: string; at: number } | undefined;
+let pulseTimer: NodeJS.Timeout | undefined;
 let timer: NodeJS.Timeout | undefined;
 let frame = 0;
 
+function display(k: Key, image: string) {
+  if (k.image === image) return;
+  k.image = image;
+  void k.action.setImage("data:image/svg+xml;base64," + Buffer.from(image).toString("base64")).catch(() => {
+    if (k.image === image) k.image = undefined;
+  });
+}
+
+// Only refresh the pulsing borders between monitor ticks. Never replay old alerts.
+function animate() {
+  const now = Date.now();
+  let active = false;
+  for (const k of keys.values()) {
+    if (k.kind !== "session" || k.cfg.steady || !k.target) continue;
+    if (k.target.state !== "attention" && k.target.state !== "error") continue;
+    active ||= isPulsing(k.target, now);
+    display(k, sessionFace(k.target, k.cfg, frame, monitor.unavailable, now));
+  }
+  if (!active) {
+    clearInterval(pulseTimer);
+    pulseTimer = undefined;
+  }
+}
+
 function paint() {
-  const all = monitor.sessions();
+  const now = Date.now();
   const configs = new Map<string, Settings>();
   for (const [id, k] of keys) if (k.kind === "session") configs.set(id, k.cfg);
-  const bound = placements.assign(configs, all);
-  const queue = alerts(all);
-  // An unanswered live request should not block access to other alerts.
-  if (lastVisit && queue.length > 1 && Date.now() - lastVisit.at < 15000) {
-    const current = queue.findIndex((s) => s.id === lastVisit?.id);
-    if (current !== -1) queue.push(...queue.splice(0, current + 1));
-  }
+  const bound = placements.assign(configs, monitor.sessions(now));
   const usage = monitor.usage;
   for (const [id, k] of keys) {
-    k.target = k.kind === "inbox" ? queue[0] : bound.get(id);
-    const image =
-      k.kind === "inbox"
-        ? inboxFace(queue, frame, k.cfg.steady)
-        : k.kind === "usage"
-          ? usageFace(usage.latest, k.cfg.metric || "auto", Date.now(), usage.pending, usage.failed)
-          : sessionFace(k.target, k.cfg, frame, monitor.unavailable);
-    if (k.image === image) continue;
-    k.image = image;
-    void k.action
-      .setImage("data:image/svg+xml;base64," + Buffer.from(image).toString("base64"))
-      .catch(() => {
-        k.image = undefined;
-      });
+    if (k.kind === "usage") {
+      display(k, usageFace(usage.latest, k.cfg.metric || "auto", now, usage.pending, usage.failed));
+      continue;
+    }
+    k.target = bound.get(id);
+    display(k, sessionFace(k.target, k.cfg, frame, monitor.unavailable, now));
+    if (!pulseTimer && k.target && !k.cfg.steady && isPulsing(k.target, now))
+      pulseTimer = setInterval(animate, 100);
   }
 }
 async function tick(force = false) {
@@ -100,6 +112,8 @@ class DeckAction extends SingletonAction<Settings> {
     keys.delete(ev.action.id);
     if (keys.size) paint();
     else {
+      clearInterval(pulseTimer);
+      pulseTimer = undefined;
       clearInterval(timer);
       timer = undefined;
       monitor.close();
@@ -140,7 +154,6 @@ class DeckAction extends SingletonAction<Settings> {
     } else {
       try {
         await openSession(press.target);
-        if (k.kind === "inbox") lastVisit = { id: press.target.id, at: Date.now() };
       } catch {
         await ev.action.showAlert();
       }
@@ -161,6 +174,5 @@ class DeckAction extends SingletonAction<Settings> {
   }
 }
 
-for (const kind of ["session", "usage", "inbox"] as const)
-  streamDeck.actions.registerAction(new DeckAction(kind));
+for (const kind of ["session", "usage"] as const) streamDeck.actions.registerAction(new DeckAction(kind));
 await streamDeck.connect();

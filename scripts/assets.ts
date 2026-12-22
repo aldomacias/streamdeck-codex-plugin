@@ -1,7 +1,7 @@
 import { Resvg } from "@resvg/resvg-js";
 import { mkdirSync, writeFileSync, readFileSync } from "node:fs";
 import { dirname } from "node:path";
-import { inboxFace, sessionFace, usageFace } from "../src/render.js";
+import { sessionFace, usageFace } from "../src/render.js";
 import type { Session } from "../src/session.js";
 const folder = "com.aldomacias.codex-deck.sdPlugin";
 const notices = ["@elgato/streamdeck", "@elgato/utils", "@streamdeck/core", "ws", "zod"]
@@ -23,7 +23,6 @@ function png(svg: string, path: string, width: number) {
 }
 const icons = {
   session: "M31 40l34 32-34 32M78 103h37",
-  inbox: "M25 96h94l-11-22V54a36 36 0 1 0-72 0v20zM61 117q11 10 22 0",
   usage: "M33 109a53 53 0 1 1 78 0M72 72l25-24",
 };
 const brand = "M38 47l25 25-25 25M76 96h27M21 24h77l24 24v50l-22 22H23";
@@ -34,11 +33,6 @@ const actions = [
     "Muestra el proyecto, estado, modelo y contexto. Pulsa para abrir el hilo. Mantén 1,2 s para liberar la tecla.",
   ],
   [
-    "inbox",
-    "Avisos de Codex",
-    "Abre la primera sesión pendiente. Prioriza preguntas y permisos, luego errores y tareas terminadas.",
-  ],
-  [
     "usage",
     "Consumo de Codex",
     "Muestra el uso de tu cuenta y el próximo reinicio. Pulsa para actualizar.",
@@ -47,7 +41,7 @@ const actions = [
 const manifest = {
   $schema: "https://schemas.elgato.com/streamdeck/plugins/manifest.json",
   Name: "Codex Deck",
-  Version: "1.0.0.0",
+  Version: "1.1.0.0",
   Author: "Aldo Macias",
   URL: "https://github.com/aldomacias/streamdeck-codex-plugin",
   Description:
@@ -125,10 +119,10 @@ const data = {
 };
 const keys = [
   sessionFace(sample, {}, 0),
-  sessionFace(ask, {}, 0),
+  sessionFace(ask, { steady: true }, 0),
   sessionFace(done, {}, 0),
-  sessionFace(error, {}, 0),
-  inboxFace([ask, done, error], 0),
+  sessionFace(error, { steady: true }, 0),
+  sessionFace({ ...done, state: "idle", cwd: "/Atlas", tokens: 66000 }, {}, 0),
   usageFace(data, "five", now),
   usageFace(data, "week", now),
   usageFace(data, "both", now),

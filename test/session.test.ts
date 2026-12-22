@@ -7,12 +7,11 @@ import {
   openSession,
   endsInQuestion,
   threadURL,
-  alerts,
   Placements,
   type Settings,
 } from "../src/session.js";
 import { limits, UsageStore } from "../src/usage.js";
-import { sessionFace, usageFace, countdown } from "../src/render.js";
+import { isPulsing, sessionFace, usageFace, countdown } from "../src/render.js";
 
 const now = Date.now();
 const meta = { id: "thr_acme", cwd: "/workspace/Acme", originator: "Codex Desktop", source: "vscode" };
@@ -58,7 +57,6 @@ test("Active, children, finished, acknowledged and interrupted", async () => {
   apply(s, event("task_started", { turn_id: "b" }));
   apply(s, event("turn_aborted"));
   assert.equal(s.state, "stopped");
-  assert.equal(alerts([s]).length, 0);
 });
 
 test("Distinguishes permission and input from a question at the end", async () => {
@@ -143,15 +141,53 @@ test("Stable assignments, exact project path and no duplicate automatic key", ()
   assert.equal(get().get("fixed"), b);
 });
 
-test("Queue prioritizes pending questions, then errors and unacknowledged completions", () => {
-  const data = [sample(), sample("thr_b"), sample("thr_c")];
-  apply(data[0], event("task_complete"));
-  apply(data[1], event("turn_failed"));
-  apply(data[2], event("task_complete", { last_agent_message: "¿Procedo?" }));
-  assert.deepEqual(
-    alerts(data).map((s) => s.state),
-    ["attention", "error", "done"],
-  );
+test("A dedicated key prioritizes the oldest pending question over a recent error", () => {
+  const [a, b, c] = [sample(), sample("thr_b"), sample("thr_c")];
+  apply(a, event("task_complete", { last_agent_message: "¿Procedo?" }, now));
+  apply(b, event("request_permissions", {}, now + 1));
+  apply(c, event("turn_failed", {}, now + 2));
+  const keys = new Map([["fixed", { project: "Acme" }]]);
+  assert.equal(new Placements().assign(keys, [c, b, a]).get("fixed"), a);
+});
+
+test("Empty, idle and paused keys dim the entire face while work and completion stay distinct", () => {
+  const s = sample();
+  s.tokens = s.capacity = 100;
+  apply(s, event("task_started"));
+  const active = sessionFace(s, {}, 0);
+  assert.match(active, /#083c77/);
+  assert.notEqual(active, sessionFace(s, {}, 1));
+  assert.equal(active, sessionFace(s, { steady: true }, 1));
+  apply(s, event("task_complete"));
+  assert.match(sessionFace(s, {}, 0), /#10382e/);
+  assert.equal(sessionFace(s, {}, 0), sessionFace(s, {}, 1, false, now + 750));
+  assert.equal(isPulsing(s, now), false);
+  apply(s, event("turn_aborted"));
+  for (const face of [sessionFace(undefined, {}, 0), sessionFace(sample(), {}, 0), sessionFace(s, {}, 0)]) {
+    assert.match(face, /#0b0e12/);
+    assert.doesNotMatch(face, /#f6f8ff|#ffbf59|stroke-width="5"/);
+  }
+});
+
+test("Questions, inputs, permissions and errors pulse only their border three times, then stay fixed", () => {
+  for (const type of ["task_complete", "request_user_input", "request_permissions", "turn_failed"]) {
+    const s = sample();
+    apply(s, event(type, { last_agent_message: "¿Procedo?" }));
+    const face = (ms: number, steady = false) => sessionFace(s, { steady }, 0, false, now + ms);
+    assert.match(face(0), type === "turn_failed" ? /#591a2c/ : /#59330a/);
+    assert.equal(isPulsing(s, now - 1), false);
+    for (const start of [0, 1500, 3000]) {
+      assert.match(face(start), /stroke-width="5" opacity="0.28"/);
+      assert.equal(face(start).replace('opacity="0.28"', 'opacity="1.00"'), face(start + 750));
+      assert.equal(face(start, true), face(start + 750, true));
+    }
+    assert.equal(isPulsing(s, now + 4499), true);
+    assert.equal(isPulsing(s, now + 4500), false);
+    assert.equal(face(4500), face(0, true));
+    assert.equal(face(4500), face(60000));
+    apply(s, event("task_started", {}, now + 100));
+    assert.equal(isPulsing(s, now + 100), false);
+  }
 });
 
 test("Duration, not primary/secondary position, defines each usage bucket", () => {
